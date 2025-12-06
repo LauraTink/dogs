@@ -1,7 +1,7 @@
 import { Routes } from '@angular/router';
 
 import { DogsListComponent } from './modules/dogs/dogs-list/dogs-list.component';
-import { DogViewComponent } from './modules/dogs/dog-view/dog-view.component';
+import { DogDetailsComponent } from './modules/dogs/dog-details/dog-details.component';
 import { DogEditComponent } from './modules/dogs/dog-edit/dog-edit.component';
 
 export const routes: Routes = [
@@ -17,7 +17,7 @@ export const routes: Routes = [
   },
   {
     path: 'dog/:id',
-    component: DogViewComponent,
+    component: DogDetailsComponent,
     title: 'View Dog'
   },
   {

@@ -7,27 +7,27 @@ import { of, BehaviorSubject, throwError } from 'rxjs';
 import { MessageService } from 'primeng/api';
 
 import { DogEditComponent } from './dog-edit.component';
-import { DogsService } from '../../../core/services/dogs.service';
-import { Dog, DogStatus } from '../../../core/models/dog.model';
+import { DogsService } from '@core/services/dogs.service';
+import { Dog, DogStatusEnum } from '@core/models';
+import { By } from '@angular/platform-browser';
 
 describe('DogEditComponent', () => {
   let component: DogEditComponent;
   let fixture: ComponentFixture<DogEditComponent>;
   let dogsService: jasmine.SpyObj<DogsService>;
   let router: jasmine.SpyObj<Router>;
-  let messageService: jasmine.SpyObj<MessageService>;
   let activatedRoute: any;
 
   const mockDog: Dog = {
     id: '123',
-    name: 'Rex',
-    breed: 'German Shepherd',
+    name: 'Buddy',
+    breed: 'Springador',
+    gender: 'Male',
     supplier: 'K9 Training Center',
     badgeId: 'K9-001',
-    gender: 'Male',
     birthDate: '2020-01-15',
     dateAcquired: '2021-06-20',
-    currentStatus: 'In Service' as DogStatus,
+    currentStatus: DogStatusEnum.in_service,
     kennellingCharacteristic: 'Friendly',
     leavingDate: null,
     leavingReason: null,
@@ -38,7 +38,7 @@ describe('DogEditComponent', () => {
 
   const mockDogWithLeavingDate: Dog = {
     ...mockDog,
-    currentStatus: 'Left' as DogStatus,
+    currentStatus: DogStatusEnum.left,
     leavingDate: '2024-12-01',
     leavingReason: 'Retired (Re-housed)'
   };
@@ -51,9 +51,7 @@ describe('DogEditComponent', () => {
       'clearError'
     ]);
     const routerSpy = jasmine.createSpyObj('Router', ['navigate']);
-    const messageServiceSpy = jasmine.createSpyObj('MessageService', ['add']);
 
-    // Create BehaviorSubjects for observables
     dogsServiceSpy.loading$ = new BehaviorSubject<boolean>(false);
     dogsServiceSpy.error$ = new BehaviorSubject<string | null>(null);
     dogsServiceSpy.getDog.and.returnValue(of(mockDog));
@@ -71,20 +69,18 @@ describe('DogEditComponent', () => {
         provideAnimationsAsync(),
         { provide: DogsService, useValue: dogsServiceSpy },
         { provide: Router, useValue: routerSpy },
-        { provide: MessageService, useValue: messageServiceSpy },
+        MessageService,
         { provide: ActivatedRoute, useValue: activatedRoute }
       ]
     }).compileComponents();
 
     dogsService = TestBed.inject(DogsService) as jasmine.SpyObj<DogsService>;
     router = TestBed.inject(Router) as jasmine.SpyObj<Router>;
-    messageService = TestBed.inject(MessageService) as jasmine.SpyObj<MessageService>;
 
     fixture = TestBed.createComponent(DogEditComponent);
     component = fixture.componentInstance;
   });
 
-  // TODO: Added test to check message service after updating and failing to update
   it('should create', () => {
     expect(component).toBeTruthy();
   });
@@ -105,8 +101,8 @@ describe('DogEditComponent', () => {
       fixture.detectChanges();
       
       setTimeout(() => {
-        expect(component.editDogForm.get('name')?.value).toBe('Rex');
-        expect(component.editDogForm.get('breed')?.value).toBe('German Shepherd');
+        expect(component.editDogForm.get('name')?.value).toBe('Buddy');
+        expect(component.editDogForm.get('breed')?.value).toBe('Springador');
         expect(component.editDogForm.get('supplier')?.value).toBe('K9 Training Center');
         expect(component.editDogForm.get('badgeId')?.value).toBe('K9-001');
         expect(component.editDogForm.get('gender')?.value).toBe('Male');
@@ -158,6 +154,30 @@ describe('DogEditComponent', () => {
       expect(badgeIdControl?.hasError('required')).toBe(true);
     });
 
+    it('should require gender field', () => {
+      const genderControl = component.editDogForm.get('gender');
+      genderControl?.setValue('');
+      expect(genderControl?.hasError('required')).toBe(true);
+    });
+
+    it('should require birthDate field', () => {
+      const birthDateControl = component.editDogForm.get('birthDate');
+      birthDateControl?.setValue(null);
+      expect(birthDateControl?.hasError('required')).toBe(true);
+    });
+
+    it('should require dateAcquired field', () => {
+      const dateAcquiredControl = component.editDogForm.get('dateAcquired');
+      dateAcquiredControl?.setValue(null);
+      expect(dateAcquiredControl?.hasError('required')).toBe(true);
+    });
+
+    it('should require currentStatus field', () => {
+      const currentStatusControl = component.editDogForm.get('currentStatus');
+      currentStatusControl?.setValue(null);
+      expect(currentStatusControl?.hasError('required')).toBe(true);
+    });
+
     it('should make form invalid when required fields are empty', () => {
       component.editDogForm.patchValue({
         name: '',
@@ -180,7 +200,7 @@ describe('DogEditComponent', () => {
     });
   });
 
-  describe('Leaving Date and Status Logic', () => {
+  describe('Leaving Date logic', () => {
     beforeEach(() => {
       fixture.detectChanges();
     });
@@ -193,6 +213,10 @@ describe('DogEditComponent', () => {
         setTimeout(() => {
           const leavingDateControl = component.editDogForm.get('leavingDate');
           expect(leavingDateControl?.hasError('required')).toBe(true);
+
+          const errorMessage = fixture.debugElement.query(By.css('p-message[severity="error"]'));
+          expect(errorMessage).withContext('Error message element should exist');
+          expect(errorMessage.nativeElement.textContent).toContain('Leaving date is requred when status is set to "Left"');
           done();
         }, 50);
       }, 100);
@@ -244,6 +268,25 @@ describe('DogEditComponent', () => {
         setTimeout(() => {
           const leavingReasonControl = component.editDogForm.get('leavingReason');
           expect(leavingReasonControl?.hasError('required')).toBe(true);
+
+          const errorMessage = fixture.debugElement.query(By.css('p-message[severity="error"]'));
+          expect(errorMessage).withContext('Error message element should exist');
+          expect(errorMessage.nativeElement.textContent).toContain('Leaving reason is requred when entering a leaving date');
+          done();
+        }, 50);
+      }, 100);
+    });
+
+    it('should clear leaving reason value when leaving date is cleared', (done) => {
+      setTimeout(() => {
+        component.editDogForm.get('leavingDate')?.setValue(new Date('2024-12-01'));
+        fixture.detectChanges();
+        component.resetDate();
+        fixture.detectChanges();
+        
+        setTimeout(() => {
+          const leavingReasonControl = component.editDogForm.get('leavingReason');
+          expect(leavingReasonControl?.value).toBe(null);
           done();
         }, 50);
       }, 100);
@@ -288,6 +331,106 @@ describe('DogEditComponent', () => {
       }, 100);
     });
 
+    it('should show success toast message after successful update', fakeAsync(() => {
+      spyOn(component['messageService'], 'add');
+
+      component.editDogForm.patchValue({ 
+        name: mockDog.name,
+        breed: mockDog.breed,
+        supplier: mockDog.supplier,
+        badgeId: mockDog.badgeId,
+        gender: mockDog.gender,
+        birthDate: new Date(mockDog.birthDate),
+        dateAcquired: new Date(mockDog.dateAcquired),
+        currentStatus: mockDog.currentStatus,
+        kennellingCharacteristic: '',
+        leavingDate: null,
+        leavingReason: null
+      }); 
+      
+      component.onSubmit();
+      tick();
+      flush();
+      fixture.detectChanges();
+
+      const toast = fixture.nativeElement.querySelector('.p-toast-message');
+      expect(toast).toBeDefined();
+        
+      expect(component['messageService'].add).toHaveBeenCalledWith({
+        severity: 'success',
+        summary: 'Updated',
+        detail: `You have successfully updated ${mockDog.name}`
+      });
+    }));
+
+    it('should show success toast message after successful update', fakeAsync(() => {
+      spyOn(component['messageService'], 'add');
+
+      component.editDogForm.patchValue({ 
+        name: mockDog.name,
+        breed: mockDog.breed,
+        supplier: mockDog.supplier,
+        badgeId: mockDog.badgeId,
+        gender: mockDog.gender,
+        birthDate: new Date(mockDog.birthDate),
+        dateAcquired: new Date(mockDog.dateAcquired),
+        currentStatus: mockDog.currentStatus,
+        kennellingCharacteristic: '',
+        leavingDate: null,
+        leavingReason: null
+      }); 
+
+      dogsService.updateDog.and.returnValue(of(mockDog));
+      
+      component.onSubmit();
+      tick();
+      flush();
+      fixture.detectChanges();
+
+      const toast = fixture.nativeElement.querySelector('.p-toast-message');
+      expect(toast).toBeDefined();
+        
+      expect(component['messageService'].add).toHaveBeenCalledWith({
+        severity: 'success',
+        summary: 'Updated',
+        detail: `You have successfully updated ${mockDog?.name}`
+      });
+    }));
+
+    it('should show error toast message after failing to update', fakeAsync(() => {
+      spyOn(component['messageService'], 'add');
+
+      component.editDogForm.patchValue({ 
+        name: mockDog.name,
+        breed: mockDog.breed,
+        supplier: mockDog.supplier,
+        badgeId: mockDog.badgeId,
+        gender: mockDog.gender,
+        birthDate: new Date(mockDog.birthDate),
+        dateAcquired: new Date(mockDog.dateAcquired),
+        currentStatus: mockDog.currentStatus,
+        kennellingCharacteristic: '',
+        leavingDate: null,
+        leavingReason: null
+      }); 
+
+      dogsService.updateDog.and.returnValue(throwError(() => new Error('API Error')));
+      
+      component.onSubmit();
+      tick();
+      flush();
+      fixture.detectChanges();
+
+      const toast = fixture.nativeElement.querySelector('.p-toast-message');
+      expect(toast).toBeDefined();
+      
+      expect(component['messageService'].add).toHaveBeenCalledWith({
+        severity: 'error',
+        summary: 'Error',
+        detail: 'An error occurred, failed to update dog details'
+      });
+    }));
+
     it('should refresh dogs service after successful update', (done) => {
       dogsService.updateDog.and.returnValue(of(mockDog));
       
@@ -296,6 +439,30 @@ describe('DogEditComponent', () => {
         
         setTimeout(() => {
           expect(dogsService.refresh).toHaveBeenCalled();
+          done();
+        }, 50);
+      }, 100);
+    });
+
+    it('should not include leaving reason in form data when leaving date is undefined', (done) => {
+      dogsService.getDog.and.returnValue(of(mockDog));
+      fixture = TestBed.createComponent(DogEditComponent);
+      component = fixture.componentInstance;
+      fixture.detectChanges();
+      
+      setTimeout(() => {
+        component.editDogForm.get('leavingReason')?.setValue('Retired (Re-housed)');
+        
+        setTimeout(() => {
+          component.onSubmit();
+          
+          dogsService.updateDog.calls.mostRecent().args;
+
+          const callArgs = dogsService.updateDog.calls.mostRecent().args;
+          expect(callArgs[1]).toEqual(jasmine.objectContaining({
+            leavingReason: null
+          }));
+
           done();
         }, 50);
       }, 100);

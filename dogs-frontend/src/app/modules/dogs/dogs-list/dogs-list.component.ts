@@ -1,6 +1,7 @@
 import { Component, signal, inject, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { toSignal } from '@angular/core/rxjs-interop';
 
 import { CardModule } from 'primeng/card';
 import { ButtonModule } from 'primeng/button';
@@ -11,14 +12,9 @@ import { MessageService } from 'primeng/api';
 import { ToastModule } from 'primeng/toast';
 import { SelectModule } from 'primeng/select';
 
-import { DogsService } from '../../../core/services/dogs.service';
-import { DogCardComponent } from '../../../shared/ui/dog-card.component';
-import { DogsToolbarComponent } from '../../../shared/ui/dogs-toolbar.component';
-import { DogFilter, Dog } from '../../../core/models/dog.model';
-import { LoadingComponent } from '../../../shared/ui/loading.component';
-import { toSignal } from '@angular/core/rxjs-interop';
-// TODO: clean up imports, use index.ts for shared ui.
-// TODO: tsconfig create @shared path
+import { DogsService } from '@core/services/dogs.service';
+import { DogCardComponent, DogFilterToolbarComponent, LoadingSpinnerComponent } from '@shared/ui';
+import { DogFilter, Dog } from '@core/models';
 
 @Component({
   selector: 'app-dogs-list',
@@ -34,8 +30,8 @@ import { toSignal } from '@angular/core/rxjs-interop';
     ToastModule,
     SelectModule,
     DogCardComponent,
-    DogsToolbarComponent,
-    LoadingComponent
+    DogFilterToolbarComponent,
+    LoadingSpinnerComponent
   ],
   providers: [MessageService],
   template: `
@@ -46,18 +42,18 @@ import { toSignal } from '@angular/core/rxjs-interop';
       </div>
       <!-- Toolbar -->
       @if (showFilterOptions()) {
-        <app-dogs-toolbar
+        <app-dog-filter-toolbar
           [showStatusCounts]="true"
           [showLiveControls]="false"
           [statusCounts]="statusCounts()"
           (filterChange)="onFilterChange($event)"
           (includeDeletedChange)="onIncludeDeletedChange($event)"
-        ></app-dogs-toolbar>
+        ></app-dog-filter-toolbar>
       }
 
       <!-- Loading Spinner -->
       @if (loading()) {
-        <app-loading loadingText="Loading dogs..."></app-loading>
+        <app-loading-spinner loadingText="Loading dogs..."></app-loading-spinner>
       }
 
       <!-- Error Message -->
@@ -208,7 +204,7 @@ export class DogsListComponent {
     this.dogsService.setIncludeDeleted(include);
   }
 
-  public onPageSizeChange(newSize: number) {
+  public onPageSizeChange(newSize: number): void {
     this.dogsService.setSize(newSize);
   }
 

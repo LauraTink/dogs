@@ -57,3 +57,10 @@ Angular CLI does not come with an end-to-end testing framework by default. You c
 ## Additional Resources
 
 For more information on using the Angular CLI, including detailed command references, visit the [Angular CLI Overview and Command Reference](https://angular.dev/tools/cli) page.
+
+
+## TODO
+1. Update 
+2. Update edit component to handle Creating a new entry and editing.
+3. Improve UI for edit form and viewing of dog details.
+4. Add icons to dog list > dog cards

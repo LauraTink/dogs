@@ -1,7 +1,9 @@
 import { Injectable, signal } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
-import { Observable, BehaviorSubject, combineLatest, map, startWith, catchError, of } from 'rxjs';
-import { Dog, DogsResponse, DogQueryParams, DogFilter } from '../models/dog.model';
+
+import { Observable, BehaviorSubject, combineLatest, map } from 'rxjs';
+
+import { Dog, DogsResponse, DogFilter } from '../models';
 import { ApiConfigService } from './api-config.service';
 
 @Injectable({

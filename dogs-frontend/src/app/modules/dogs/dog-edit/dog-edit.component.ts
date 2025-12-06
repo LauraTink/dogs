@@ -22,9 +22,9 @@ import { MessageService } from 'primeng/api';
 import { MessageModule } from 'primeng/message';
 import { TooltipModule } from 'primeng/tooltip';
 
-import { DogsService } from '../../../core/services/dogs.service';
-import { Dog, DogEdit, DogStatus, LeavingReason } from '../../../core/models/dog.model';
-import { LoadingComponent } from '../../../shared/ui/loading.component';
+import { DogsService } from '@core/services/dogs.service';
+import { Dog, DogEdit, DogStatus, LeavingReason } from '@core/models';
+import { LoadingSpinnerComponent } from '@shared/ui';
 
 @Component({
   selector: 'app-dog-edit',
@@ -46,14 +46,14 @@ import { LoadingComponent } from '../../../shared/ui/loading.component';
     IftaLabelModule,
     MessageModule,
     TooltipModule,
-    LoadingComponent
+    LoadingSpinnerComponent
   ],
   providers: [MessageService],
   template: `
     <div class="dog-edit-container">
       <!-- Loading Spinner -->
       @if (loading()) {
-        <app-loading></app-loading>
+        <app-loading-spinner></app-loading-spinner>
       }
 
       <!-- Error Message -->
@@ -240,7 +240,7 @@ export class DogEditComponent {
   private messageService = inject<MessageService>(MessageService);
 
   private paramMap: Signal<ParamMap | undefined> = toSignal(this.activatedRoute.paramMap);
-  private dogId = computed(() => this.paramMap()?.get('id') ?? ''); // TODO: Might be null
+  private dogId = computed(() => this.paramMap()?.get('id') ?? ''); // TODO: Might be null - throw error
   
   dog = toSignal<Dog>(this.dogsService.getDog(this.dogId()));
 
@@ -364,12 +364,9 @@ export class DogEditComponent {
         dateAcquired: this.dateFormatHelper(this.editDogForm.get('dateAcquired')?.value),
         currentStatus: this.editDogForm.get('currentStatus')?.value ?? '',
         leavingDate: this.dateFormatHelper(this.editDogForm.get('leavingDate')?.value),
+        leavingReason: this.editDogForm.get('leavingDate')?.value ? this.editDogForm.get('leavingReason')?.value : null,
         kennellingCharacteristic: this.editDogForm.get('kennellingCharacteristic')?.value ?? ''
       } as Dog;
-
-      if (this.editDogForm.get('leavingDate')?.valid) {
-        formData = {...formData, leavingReason: this.editDogForm.get('leavingReason')?.value ?? null }
-      }
 
       const sub = this.dogsService.updateDog(this.dog()!.id, formData)
         .pipe(catchError(() => {
@@ -422,5 +419,3 @@ export class DogEditComponent {
     return date ? formatDate(date, 'yyyy-MM-dd', this.locale) : null;
   }
 }
-
-// TODO: style forms nicer / view dog
